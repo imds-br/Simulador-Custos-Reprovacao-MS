@@ -1,43 +1,93 @@
-# Svelte + Vite
+# Simulador Estratégico de Políticas de Recomposição
 
-This template should help get you started developing with Svelte in Vite.
+Aplicação web interativa desenvolvida para apoiar a tomada de decisão em políticas educacionais de recomposição de aprendizagem e prevenção à reprovação escolar.
 
-## Recommended IDE Setup
+A partir de probabilidades de reprovação estimadas por modelos preditivos, o simulador calcula em tempo real o custo total esperado da rede, o volume de atendimento e os indicadores de desempenho (**Recall** e **Precisão**) para qualquer ponto de corte da política, comparando os resultados com um baseline de seleção aleatória.
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+> **Acesso online:** `https://imds-br.github.io/Simulador-Custos-Reprovacao-MS/`
 
-## Need an official Svelte framework?
+---
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+## Funcionalidades
 
-## Technical considerations
+- **Pontos de Previsão:** alternância entre três momentos do ano letivo (`Estrutural`, `1º Bimestre` e `2º Bimestre`).
+- **Critérios de Decisão:**
+  - *Custo Mínimo (Ótimo Matemático)*: identifica automaticamente o ponto de corte que minimiza o custo total esperado.
+  - *Recall Alvo (Captura)* e *Precisão Alvo (Acerto)*: ajustam o corte conforme a meta operacional definida.
+  - *Personalizado*: permite clicar diretamente em qualquer ponto da curva no gráfico para travar a taxa de intervenção e simular diferentes cenários financeiros.
+- **Parâmetros Configuráveis:** ajuste de efetividade da intervenção (%), custo anual da intervenção por aluno (R$) e custo de reprovação por aluno (R$).
+- **Comparação com Baseline Aleatório:** exibição simultânea da curva do modelo preditivo e da reta de seleção aleatória, com painel lateral dinâmico que calcula a economia gerada pelo modelo em cada ponto.
+- **Painel de KPIs:** cartões superiores com valores percentuais e absolutos (`X/Y`) para Volume de Intervenção, Custo Total Esperado, Recall e Precisão.
+- **Documentação Integrada:** tooltips explicativas em todos os parâmetros e indicadores, além de modal detalhado de metodologia.
 
-**Why use this over SvelteKit?**
+---
 
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
+## Metodologia de Cálculo
 
-This template contains as little as possible to get started with Vite + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
+Os estudantes são ordenados do maior para o menor risco previsto de reprovação. Para cada ponto de corte (de 0% a 100% da rede), o custo total esperado é calculado a partir das contagens agregadas de **Verdadeiros Positivos (TP)**, **Falsos Positivos (FP)** e **Falsos Negativos (FN)**:
 
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
+> **Custo Total** = (TP + FP) × C<sub>intervenção</sub> + FN × C<sub>reprovação</sub> + TP × (1 − Efetividade) × C<sub>reprovação</sub>
 
-**Why include `.vscode/extensions.json`?**
+- **Volume de Intervenção:** `(TP + FP) / N`
+- **Recall (Captura):** `TP / (TP + FN)`
+- **Precisão (Acerto):** `TP / (TP + FP)`
 
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
+Os cálculos operam exclusivamente sobre totais pré-agregados (`src/data/dados_modelos.json`), sem expor dados individuais de estudantes.
 
-**Why enable `checkJs` in the JS template?**
+---
 
-It is likely that most cases of changing variable types in runtime are likely to be accidental, rather than deliberate. This provides advanced typechecking out of the box. Should you like to take advantage of the dynamically-typed nature of JavaScript, it is trivial to change the configuration.
+## Tecnologias Utilizadas
 
-**Why is HMR not preserving my local component state?**
+- **Svelte** + **Vite** — interface reativa e build estático
+- **Plotly.js** — visualização interativa da curva de otimização
+- **GitHub Pages (`gh-pages`)** — hospedagem estática sem necessidade de servidor backend
 
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/sveltejs/svelte-hmr/tree/master/packages/svelte-hmr#preservation-of-local-state).
+---
 
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
+## Estrutura do Projeto
 
-```js
-// store.js
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
+```text
+src/
+├── assets/                     # Identidade visual e logo do IMDS
+├── components/
+│   ├── Chart.svelte            # Gráfico Plotly, interpolação e painel lateral de inspeção
+│   ├── InfoTooltip.svelte      # Tooltips informativas reutilizáveis
+│   ├── KpiCards.svelte         # Cartões superiores com métricas percentuais e absolutas
+│   ├── MetodologiaModal.svelte # Janela suspensa com detalhamento metodológico
+│   └── Sidebar.svelte          # Painel lateral de seleção de modelo, critérios e custos
+├── data/
+│   └── dados_modelos.json      # Matrizes pré-computadas (100 pontos por modelo)
+├── App.svelte                  # Estado global e orquestração dos componentes
+├── calculos.js                 # Motor matemático de custos, métricas e baseline aleatório
+└── utils.js                    # Formatadores PT-BR (moeda e percentual)
 ```
+
+---
+
+## Como Rodar Localmente
+
+Pré-requisito: **Node.js** (versão 18 ou superior).
+
+```bash
+# 1. Instale as dependências
+npm install
+
+# 2. Inicie o servidor de desenvolvimento
+npm run dev
+```
+
+A aplicação ficará disponível em `http://localhost:5173`.
+
+---
+
+## Build e Deploy (GitHub Pages)
+
+Para gerar a versão de produção e publicar automaticamente na branch `gh-pages`:
+
+```bash
+npm run deploy
+```
+
+### Atualização dos Dados dos Modelos
+
+Caso os modelos preditivos sejam reestimados, basta gerar um novo arquivo `dados_modelos.json` com os vetores agregados (`thresholds`, `tps`, `fps`, `fns` e `n_alunos`), substituí-lo em `src/data/dados_modelos.json` e executar `npm run deploy`.
